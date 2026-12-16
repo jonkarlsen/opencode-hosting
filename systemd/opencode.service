@@ -1,0 +1,18 @@
+[Unit]
+Description=OpenCode shared background server (web UI)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h
+Environment=HOME=%h
+# Wait for a TUI-spawned server to release the port before taking over.
+ExecStartPre=/bin/sh -c 'while /usr/bin/ss -ltn "sport = :49374" 2>/dev/null | /bin/grep -q LISTEN; do /bin/sleep 1; done'
+ExecStart=%h/.opencode/bin/opencode serve --service
+Restart=always
+RestartSec=2
+TimeoutStartSec=infinity
+
+[Install]
+WantedBy=default.target

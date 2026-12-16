@@ -1,0 +1,6 @@
+.env
+service.json
+*.htpasswd
+oc-auth.conf
+host.env
+nginx/opencode.local.conf

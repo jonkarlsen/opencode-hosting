@@ -1,0 +1,42 @@
+# OpenCode web UI (local server on 127.0.0.1:49374, password-protected).
+# Rendered from nginx/opencode.conf.in by scripts/install.sh for the local
+# OPENCODE_HOST value. Plain HTTP on the LAN; do not add the hostname to a
+# public tunnel.
+#
+# The rendered file is symlinked from /etc/nginx/sites-enabled/opencode.
+# The included auth snippet and /var/www/html/oc.htpasswd are generated
+# locally by scripts/install.sh (they contain secrets and are not in git).
+server {
+    listen 80;
+    listen [::]:80;
+    server_name @OPENCODE_HOST@;
+
+    client_max_body_size 500M;
+
+    location = /_oc_usage.js {
+        alias /var/www/html/oc-usage.js;
+        default_type application/javascript;
+        add_header Cache-Control "no-store";
+    }
+
+    location / {
+        # LAN Basic auth prompt; upstream auth header is injected from the
+        # OpenCode server password so browsers never need pairing links.
+        include /etc/nginx/snippets/oc-auth.conf;
+        proxy_pass http://127.0.0.1:49374;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Accept-Encoding "";
+        proxy_buffering off;
+        proxy_request_buffering off;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+        sub_filter '</body>' '<script src="/_oc_usage.js" defer></script></body>';
+        sub_filter_once on;
+    }
+}
